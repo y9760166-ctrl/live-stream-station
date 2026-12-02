@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 3000;
 
 const STREAM_URL =
   process.env.STREAM_URL ||
-  "https://contact.gostreaming.tv/Con-9/tracks-v3a1/mono.ts.m3u8";
+  "https://mendel.gostreaming.tv/Mendel-1/tracks-v3a1/mono.ts.m3u8";
 
 const RECORDINGS_DIR = path.resolve("recordings");
 const CHECK_INTERVAL = 15 * 1000;
