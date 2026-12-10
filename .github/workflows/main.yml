@@ -162,6 +162,18 @@ jobs:
           sudo apt-get install -y rclone
           mkdir -p "$HOME/.config/rclone"
           printf '%s' "$RCLONE_CONFIG_CONTENT" > "$HOME/.config/rclone/rclone.conf"
-          rclone copy recordings "gdrive1:LiveStreamStation/${GITHUB_RUN_NUMBER}" \
+          echo "חיבורי Google Drive שהוגדרו בקובץ:"
+          rclone listremotes
+          if rclone listremotes | grep -qx "gdrive1:"; then
+            DRIVE_REMOTE="gdrive1"
+          elif rclone listremotes | grep -qx "gdrive:"; then
+            DRIVE_REMOTE="gdrive"
+          else
+            echo "שגיאה: בקובץ RCLONE_CONFIG לא נמצא חיבור בשם gdrive1 או gdrive."
+            echo "יש לעדכן ב-GitHub את הסוד RCLONE_CONFIG עם קובץ ההגדרות הנכון של rclone."
+            exit 1
+          fi
+          echo "מעלה באמצעות החיבור: ${DRIVE_REMOTE}"
+          rclone copy recordings "${DRIVE_REMOTE}:LiveStreamStation/${GITHUB_RUN_NUMBER}" \
             --include "*.mp4" --transfers 2 --checkers 4
           echo "העלאת קובץ ה-MP4 ל-Google Drive הסתיימה."
