@@ -133,6 +133,17 @@ jobs:
           test -s "recordings/live-replay-${GITHUB_RUN_NUMBER}.mp4"
           echo "נוצר קובץ MP4 מאוחד."
 
+      - name: שמירת גיבוי של קובצי TS
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TS-recordings-${{ github.run_number }}
+          path: |
+            recordings/recording-*.ts
+            recordings/ffmpeg.log
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
       - name: העלאת קובץ ה-MP4 ל-Google Drive
         if: always()
         env:
