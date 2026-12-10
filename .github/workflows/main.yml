@@ -15,10 +15,10 @@ jobs:
     timeout-minutes: 350
     steps:
       - name: הורדת קובצי המאגר
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: התקנת Node.js ובדיקת הקוד
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "20"
 
