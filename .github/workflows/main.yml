@@ -162,15 +162,21 @@ jobs:
           sudo apt-get install -y rclone
           mkdir -p "$HOME/.config/rclone"
           printf '%s' "$RCLONE_CONFIG_CONTENT" > "$HOME/.config/rclone/rclone.conf"
-          echo "חיבורי Google Drive שהוגדרו בקובץ:"
-          rclone listremotes
-          if rclone listremotes | grep -qx "gdrive1:"; then
-            DRIVE_REMOTE="gdrive1"
-          elif rclone listremotes | grep -qx "gdrive:"; then
-            DRIVE_REMOTE="gdrive"
-          else
-            echo "שגיאה: בקובץ RCLONE_CONFIG לא נמצא חיבור בשם gdrive1 או gdrive."
-            echo "יש לעדכן ב-GitHub את הסוד RCLONE_CONFIG עם קובץ ההגדרות הנכון של rclone."
+          REMOTE_LIST="$(rclone listremotes)"
+          echo "חיבורי rclone שהוגדרו:"
+          printf '%s\\n' "$REMOTE_LIST" | sed 's/:$//'
+          DRIVE_REMOTE=""
+          for candidate in gdrive1 gdrive DEFAULT; do
+            if printf '%s\\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
+              if rclone about "${candidate}:" >/dev/null 2>&1; then
+                DRIVE_REMOTE="$candidate"
+                break
+              fi
+            fi
+          done
+          if [ -z "$DRIVE_REMOTE" ]; then
+            echo "שגיאה: לא נמצא חיבור Google Drive תקין בשם gdrive1, gdrive או DEFAULT."
+            echo "יש לוודא שסוד RCLONE_CONFIG מכיל קובץ rclone.conf תקין עם הרשאות פעילות."
             exit 1
           fi
           echo "מעלה באמצעות החיבור: ${DRIVE_REMOTE}"
