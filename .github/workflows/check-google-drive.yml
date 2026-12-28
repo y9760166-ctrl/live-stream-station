@@ -39,18 +39,22 @@ jobs:
 
           DRIVE_REMOTE=""
           for candidate in gdrive1 gdrive DEFAULT; do
-            if printf '%s\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
+            if printf '%s\\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
               echo "בודק את החיבור: ${candidate}"
+              REMOTE_TYPE="$(rclone config get "${candidate}" type 2>/dev/null || true)"
+              echo "סוג החיבור שהוגדר: ${REMOTE_TYPE:-לא ניתן לקרוא}"
               if rclone about "${candidate}:" >/dev/null 2>&1; then
                 DRIVE_REMOTE="$candidate"
                 break
               fi
+              echo "בדיקת החיבור נכשלה. הודעת rclone:"
+              rclone about "${candidate}:" 2>&1 | tail -n 15 || true
             fi
           done
 
           if [ -z "$DRIVE_REMOTE" ]; then
-            echo "הבדיקה נכשלה: לא נמצא חיבור Google Drive תקין בשם gdrive1, gdrive או DEFAULT."
-            echo "יש לבדוק את הגדרת הסוד RCLONE_CONFIG ב-GitHub."
+            echo "הבדיקה נכשלה: החיבור שנמצא אינו נגיש כרגע."
+            echo "המידע למעלה מציג את סוג החיבור ואת סיבת הכשל, ללא הצגת אסימוני גישה."
             exit 1
           fi
 
