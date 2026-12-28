@@ -180,6 +180,9 @@ jobs:
             exit 1
           fi
           echo "מעלה באמצעות החיבור: ${DRIVE_REMOTE}"
-          rclone copy recordings "${DRIVE_REMOTE}:LiveStreamStation/${GITHUB_RUN_NUMBER}" \
+          DRIVE_PATH="${DRIVE_REMOTE}:LiveStreamStation/${GITHUB_RUN_NUMBER}"
+          rclone copy recordings "$DRIVE_PATH" \
             --include "*.mp4" --transfers 2 --checkers 4
-          echo "העלאת קובץ ה-MP4 ל-Google Drive הסתיימה."
+          echo "בודק שהקבצים שהועלו תואמים לקבצים המקומיים..."
+          rclone check recordings "$DRIVE_PATH" --include "*.mp4" --one-way
+          echo "העלאת קובץ ה-MP4 ל-Google Drive אומתה בהצלחה."
