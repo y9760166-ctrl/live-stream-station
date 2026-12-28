@@ -1,0 +1,87 @@
+name: שחזור הקלטה 94 והעלאה ל-Google Drive
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/recover-recording-94.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  recover-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: הורדת קובצי TS מההרצה המקורית
+        uses: actions/download-artifact@v4
+        with:
+          name: TS-recordings-94
+          path: recordings
+          repository: ${{ github.repository }}
+          run-id: 52175318789
+          github-token: ${{ github.token }}
+
+      - name: בדיקת הקבצים ואיחוד לקובץ MP4
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          TS_FILES=(recordings/recording-*.ts)
+          if [ ${#TS_FILES[@]} -eq 0 ]; then
+            echo "לא נמצאו קובצי TS בארטיפקט המקורי."
+            exit 1
+          fi
+          echo "נמצאו ${#TS_FILES[@]} קובצי TS."
+          LIST_FILE="$RUNNER_TEMP/ts-files.txt"
+          : > "$LIST_FILE"
+          for file in "${TS_FILES[@]}"; do
+            printf "file '%s'\\n" "$GITHUB_WORKSPACE/$file" >> "$LIST_FILE"
+          done
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -hide_banner -loglevel warning -f concat -safe 0 \
+            -i "$LIST_FILE" -c:v libx264 -preset veryfast -crf 23 \
+            -c:a aac -b:a 128k -movflags +faststart \
+            "recordings/live-replay-94.mp4"
+          test -s "recordings/live-replay-94.mp4"
+          ls -lh "recordings/live-replay-94.mp4"
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 "recordings/live-replay-94.mp4"
+
+      - name: העלאת MP4 ל-Google Drive ואימות
+        env:
+          RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${RCLONE_CONFIG_CONTENT:-}" ]; then
+            echo "סוד RCLONE_CONFIG אינו מוגדר."
+            exit 1
+          fi
+          sudo apt-get install -y rclone
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          printf '%s' "$RCLONE_CONFIG_CONTENT" > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          REMOTE_LIST="$(rclone listremotes)"
+          DRIVE_REMOTE=""
+          for candidate in gdrive1 gdrive DEFAULT; do
+            if printf '%s\\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:" && \
+               rclone about "${candidate}:" >/dev/null 2>&1; then
+              DRIVE_REMOTE="$candidate"
+              break
+            fi
+          done
+          if [ -z "$DRIVE_REMOTE" ]; then
+            echo "לא נמצא חיבור Google Drive תקין."
+            exit 1
+          fi
+          TARGET="${DRIVE_REMOTE}:LiveStreamStation/94"
+          rclone copyto "recordings/live-replay-94.mp4" \
+            "$TARGET/live-replay-94.mp4" --progress
+          rclone check "recordings" "$TARGET" \
+            --include "live-replay-94.mp4" --one-way
+          echo "קובץ MP4 הועלה ואומת בהצלחה ב-Google Drive."
