@@ -1,0 +1,58 @@
+name: בדיקת חיבור Google Drive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: התקנת rclone
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rclone
+
+      - name: בדיקת חיבור ל-Google Drive
+        env:
+          RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "${RCLONE_CONFIG_CONTENT:-}" ]; then
+            echo "שגיאה: הסוד RCLONE_CONFIG ריק או לא הוגדר."
+            exit 1
+          fi
+
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          printf '%s' "$RCLONE_CONFIG_CONTENT" > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+
+          REMOTE_LIST="$(rclone listremotes)"
+          echo "שמות החיבורים שנמצאו:"
+          printf '%s\\n' "$REMOTE_LIST" | sed 's/:$//' | sed '/^$/d'
+
+          DRIVE_REMOTE=""
+          for candidate in gdrive1 gdrive DEFAULT; do
+            if printf '%s\\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
+              echo "בודק את החיבור: ${candidate}"
+              if rclone about "${candidate}:" >/dev/null 2>&1; then
+                DRIVE_REMOTE="$candidate"
+                break
+              fi
+            fi
+          done
+
+          if [ -z "$DRIVE_REMOTE" ]; then
+            echo "הבדיקה נכשלה: לא נמצא חיבור Google Drive תקין בשם gdrive1, gdrive או DEFAULT."
+            echo "יש לבדוק את הגדרת הסוד RCLONE_CONFIG ב-GitHub."
+            exit 1
+          fi
+
+          echo "הבדיקה הצליחה: החיבור ${DRIVE_REMOTE} נגיש ל-Google Drive."
+          echo "לא הועלו, שונו או נמחקו קבצים."
