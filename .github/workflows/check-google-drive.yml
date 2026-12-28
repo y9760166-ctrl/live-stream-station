@@ -35,11 +35,11 @@ jobs:
 
           REMOTE_LIST="$(rclone listremotes)"
           echo "שמות החיבורים שנמצאו:"
-          printf '%s\\n' "$REMOTE_LIST" | sed 's/:$//' | sed '/^$/d'
+          printf '%s\n' "$REMOTE_LIST" | sed 's/:$//' | sed '/^$/d'
 
           DRIVE_REMOTE=""
           for candidate in gdrive1 gdrive DEFAULT; do
-            if printf '%s\\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
+            if printf '%s\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
               echo "בודק את החיבור: ${candidate}"
               if rclone about "${candidate}:" >/dev/null 2>&1; then
                 DRIVE_REMOTE="$candidate"
