@@ -39,7 +39,7 @@ jobs:
 
           DRIVE_REMOTE=""
           for candidate in gdrive1 gdrive DEFAULT; do
-            if printf '%s\\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
+            if printf '%s\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
               echo "בודק את החיבור: ${candidate}"
               REMOTE_TYPE="$(rclone config get "${candidate}" type 2>/dev/null || true)"
               echo "סוג החיבור שהוגדר: ${REMOTE_TYPE:-לא ניתן לקרוא}"
