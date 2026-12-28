@@ -34,7 +34,7 @@ jobs:
             echo "לא נמצאו קובצי TS בארטיפקט המקורי."
             exit 1
           fi
-          echo "נמצאו ${#TS_FILES[@]} קובצי TS."
+          echo "נמצאו ${#TS_FILES[@]} קובצי TS בארטיפקט של ריצה 94."
           LIST_FILE="$RUNNER_TEMP/ts-files.txt"
           : > "$LIST_FILE"
           for file in "${TS_FILES[@]}"; do
