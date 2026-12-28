@@ -125,13 +125,15 @@ jobs:
             printf "file '%s'\n" "$GITHUB_WORKSPACE/$file" >> "$LIST_FILE"
           done
 
+          echo "מאחד את המקטעים בהעתקת הווידאו והשמע המקוריים, ללא קידוד מחדש..."
           ffmpeg -hide_banner -loglevel warning -f concat -safe 0 \
-            -i "$LIST_FILE" -c:v libx264 -preset veryfast -crf 23 \
-            -c:a aac -b:a 128k -movflags +faststart \
+            -i "$LIST_FILE" -map 0 -c copy -movflags +faststart \
             "recordings/live-replay-${GITHUB_RUN_NUMBER}.mp4"
 
           test -s "recordings/live-replay-${GITHUB_RUN_NUMBER}.mp4"
-          echo "נוצר קובץ MP4 מאוחד."
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate \
+            -of default=noprint_wrappers=1 "recordings/live-replay-${GITHUB_RUN_NUMBER}.mp4"
+          echo "נוצר MP4 תוך שמירה על זרמי הווידאו והשמע המקוריים."
 
       - name: שמירת גיבוי של קובצי TS
         if: always()
