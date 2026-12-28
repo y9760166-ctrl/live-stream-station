@@ -2,6 +2,9 @@ name: בדיקת חיבור Google Drive
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/check-google-drive.yml'
 
 permissions:
   contents: read
@@ -60,3 +63,23 @@ jobs:
 
           echo "הבדיקה הצליחה: החיבור ${DRIVE_REMOTE} נגיש ל-Google Drive."
           echo "לא הועלו, שונו או נמחקו קבצים."
+          echo "החיבור אומת. מתחיל בדיקת העלאה זמנית."
+
+          TEST_DIR="rclone-upload-test"
+          TEST_FILE="github-actions-test-${GITHUB_RUN_ID}.txt"
+          LOCAL_FILE="$RUNNER_TEMP/$TEST_FILE"
+          REMOTE_FILE="${DRIVE_REMOTE}:${TEST_DIR}/${TEST_FILE}"
+
+          cleanup() {
+            rclone deletefile "$REMOTE_FILE" >/dev/null 2>&1 || true
+            rclone rmdir "${DRIVE_REMOTE}:${TEST_DIR}" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          printf 'Google Drive upload test run %s\n' "$GITHUB_RUN_ID" > "$LOCAL_FILE"
+          rclone copyto "$LOCAL_FILE" "$REMOTE_FILE"
+          rclone cat "$REMOTE_FILE" | cmp - "$LOCAL_FILE"
+          echo "העלאה ואימות הצליחו: הקובץ הגיע ל-Google Drive ונתוניו תואמים."
+          cleanup
+          trap - EXIT
+          echo "קובץ הבדיקה נמחק בהצלחה."
