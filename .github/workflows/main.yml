@@ -39,7 +39,7 @@ jobs:
           REC_PID=""
           LAST_SIGNATURE=""
           MISSES=0
-          DEADLINE=$((SECONDS + 330 * 60))
+          DEADLINE=$((SECONDS + 335 * 60))
 
           stop_recorder() {
             if [ -n "$REC_PID" ] && kill -0 "$REC_PID" 2>/dev/null; then
@@ -51,7 +51,7 @@ jobs:
           }
           trap stop_recorder EXIT
 
-          echo "הניטור התחיל. משך הרצה מרבי: 5 שעות וחצי."
+          echo "הניטור התחיל. משך הרצה מרבי: 5 שעות ו-35 דקות."
 
           while [ "$SECONDS" -lt "$DEADLINE" ]; do
             if [ -n "$REC_PID" ] && ! kill -0 "$REC_PID" 2>/dev/null; then
