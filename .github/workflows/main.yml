@@ -164,10 +164,10 @@ jobs:
           printf '%s' "$RCLONE_CONFIG_CONTENT" > "$HOME/.config/rclone/rclone.conf"
           REMOTE_LIST="$(rclone listremotes)"
           echo "חיבורי rclone שהוגדרו:"
-          printf '%s\\n' "$REMOTE_LIST" | sed 's/:$//'
+          printf '%s\n' "$REMOTE_LIST" | sed 's/:$//'
           DRIVE_REMOTE=""
           for candidate in gdrive1 gdrive DEFAULT; do
-            if printf '%s\\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
+            if printf '%s\n' "$REMOTE_LIST" | grep -Fxq "${candidate}:"; then
               if rclone about "${candidate}:" >/dev/null 2>&1; then
                 DRIVE_REMOTE="$candidate"
                 break
